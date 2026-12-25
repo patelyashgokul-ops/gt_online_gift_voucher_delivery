@@ -31,16 +31,21 @@ class ProductTemplate(models.Model):
             ("program_type", "in", ["gift_card", "ewallet"]), ("active", "=", True),
         ])
         rules = [rule for rule, products in programs._get_valid_products(variants).items()
-                 if products and rule.program_id.active]
+                 if products and rule.active and rule.program_id.trigger_product_ids]
         if len(rules) != 1:
             raise ValidationError(error)
         rule = rules[0]
         program = rule.program_id
+        reward = program.reward_ids
         if not (program.program_type == "gift_card" and program.ecommerce_ok
                 and program.trigger == "auto" and program.applies_on == "future"
+                and len(program.rule_ids) == 1 and rule.mode == "auto"
                 and variants in rule.product_ids and rule.reward_point_split
                 and rule.reward_point_mode == "money" and rule.reward_point_amount == 1
-                and rule.minimum_qty <= 1 and program.reward_ids):
+                and rule.minimum_qty <= 1 and len(reward) == 1
+                and reward.reward_type == "discount" and reward.discount_mode == "per_point"
+                and reward.discount == 1 and reward.required_points == 1
+                and reward.discount_applicability == "order" and not reward.discount_max_amount):
             raise ValidationError(error)
         website = site or self.website_id or program.website_id
         company = (website and website.company_id) or self.company_id or program.company_id or self.env.company

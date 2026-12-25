@@ -77,6 +77,7 @@ class GiftDelivery(models.Model):
     log_ids = fields.One2many("gt.gift.delivery.log", "delivery_id", readonly=True)
 
     _line_unique = models.Constraint("UNIQUE(line_id)", "This line already has a delivery.")
+    _reference_unique = models.Constraint("UNIQUE(name)", "Duplicate delivery reference.")
     _card_unique = models.Constraint("UNIQUE(card_id)", "This card already has a delivery.")
     _positive = models.Constraint("CHECK(original_amount > 0)", "A positive value is required.")
 
@@ -113,14 +114,17 @@ class GiftDelivery(models.Model):
         if (not site or not site.gt_gift_delivery_enabled or not product.gt_gift_delivery_enabled
                 or order.state not in ("draft", "sent") or line.product_uom_qty != 1
                 or line.is_reward_line or line.combo_item_id or line.product_uom_id != line.product_id.uom_id
-                or order.company_id != site.company_id or order.company_id != self.env.company):
+                or order.company_id != site.company_id or order.company_id != self.env.company
+                or any(tx.state in ("authorized", "done") for tx in order.transaction_ids)):
             raise ValidationError(self.env._("Expected one configured gift on a matching website quotation."))
         program = product._gt_gift_program(site)
         amount = order._get_order_line_price(line, "price_total")
+        rule = program.rule_ids
+        threshold_base = amount if rule.minimum_amount_tax_mode == "incl" else line.price_subtotal
         if (order.currency_id != program.currency_id or not math.isfinite(amount)
                 or order.currency_id.compare_amounts(amount, 0) <= 0
-                or len(program.rule_ids) != 1 or not program.filtered_domain(order._get_program_domain())
-                or amount < program.rule_ids.minimum_amount):
+                or not program.filtered_domain(order._get_program_domain())
+                or threshold_base < rule._compute_amount(order.currency_id)):
             raise ValidationError(self.env._("Check purchase amount, currency and program validity."))
         values = personalization(sender, recipient, email, message)
         requested = site._gt_schedule_utc(mode, day, fields.Datetime.now())

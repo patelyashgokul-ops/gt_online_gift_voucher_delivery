@@ -33,6 +33,8 @@ class Website(models.Model):
             return now
         if mode != "scheduled" or not day:
             raise ValidationError(self.env._("Choose immediate or a valid scheduled date."))
+        if isinstance(day, str) and len(day) != 10:
+            raise ValidationError(self.env._("Use a date in YYYY-MM-DD format."))
         try:
             day = fields.Date.to_date(day)
             zone = pytz.timezone(self.gt_gift_timezone)
