@@ -30,7 +30,9 @@ class TestDelivery(GiftCase):
         with self.assertRaises(ValidationError):
             self.line.product_uom_qty = 2
         with self.assertRaises(ValidationError):
-            self.purchase(self.new_line().copy({"product_uom_qty": 2}))
+            line = self.new_line()
+            line.product_uom_qty = 2
+            self.purchase(line)
 
     def test_09_email(self):
         for email in ("bad", "a@b", "x..y@example.org", "a@b.co\r\nBcc:x@y.co", "x@-bad.com"):

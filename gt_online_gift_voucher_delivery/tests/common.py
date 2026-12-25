@@ -8,14 +8,14 @@ class GiftCase(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.company = cls.env.company
-        cls.site = cls.env.ref("website.default_website")
+        cls.site = cls.env["website"].search([("company_id", "=", cls.company.id)], limit=1)
         cls.gift = cls.env.ref("loyalty.gift_card_product_50")
         cls.product = cls.gift.product_tmpl_id
         cls.program = cls.env.ref("loyalty.gift_card_program")
         cls.ordinary = cls.env["product.template"].create({"name": "Ordinary", "type": "service"})
         cls.delivery = cls.env["gt.gift.delivery"].sudo()
         cls.order = cls.env["sale.order"].create({
-            "partner_id": cls.env.ref("base.partner_admin").id, "website_id": cls.site.id,
+            "partner_id": cls.env.ref("base.user_admin").partner_id.id, "website_id": cls.site.id,
         })
         cls.line = cls.new_line()
 
