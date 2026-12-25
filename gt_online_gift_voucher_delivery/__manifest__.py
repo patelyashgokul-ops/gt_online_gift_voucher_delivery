@@ -1,0 +1,22 @@
+{
+    "name": "Online Gift Voucher Delivery",
+    "summary": "Configure recipient scheduling and audit native Gift Card deliveries",
+    "version": "20.0.1.0.0",
+    "author": "Golok Technology",
+    "support": "patelyash.gokul@gmail.com",
+    "category": "Website/eCommerce",
+    "license": "OPL-1",
+    "price": 79.00,
+    "currency": "USD",
+    "depends": ["website_sale_loyalty"],
+    "data": [
+        "security/gift_delivery_security.xml",
+        "security/ir.model.access.csv",
+        "views/gift_delivery_log_views.xml",
+        "views/gift_delivery_views.xml",
+        "views/product_template_views.xml",
+        "views/website_views.xml",
+        "views/gift_delivery_menus.xml",
+    ],
+    "installable": True,
+}
