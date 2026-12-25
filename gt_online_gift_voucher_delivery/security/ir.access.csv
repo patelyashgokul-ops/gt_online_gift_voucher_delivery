@@ -1,0 +1,7 @@
+id,name,model_id,group_id/id,operation,domain
+access_delivery_reader,Gift delivery reader,gt.gift.delivery,group_operator,r,
+access_delivery_system,Gift delivery administrator,gt.gift.delivery,base.group_system,r,
+rule_delivery_company,Gift delivery company,gt.gift.delivery,,crud,"[('company_id', 'in', company_ids)]"
+access_delivery_log_reader,Gift delivery.log reader,gt.gift.delivery.log,group_operator,r,
+access_delivery_log_system,Gift delivery.log administrator,gt.gift.delivery.log,base.group_system,r,
+rule_delivery_log_company,Gift delivery.log company,gt.gift.delivery.log,,crud,"[('company_id', 'in', company_ids)]"

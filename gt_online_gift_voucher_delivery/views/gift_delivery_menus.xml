@@ -1,0 +1,31 @@
+<odoo>
+    <record id="action_all" model="ir.actions.act_window">
+        <field name="name">All Gift Deliveries</field>
+        <field name="res_model">gt.gift.delivery</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[]</field>
+        <field name="search_view_id" ref="gift_delivery_search"/>
+    </record>
+    <record id="action_scheduled" model="ir.actions.act_window">
+        <field name="name">Scheduled Deliveries</field>
+        <field name="res_model">gt.gift.delivery</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state','=','scheduled')]</field>
+        <field name="search_view_id" ref="gift_delivery_search"/>
+    </record>
+    <record id="action_exceptions" model="ir.actions.act_window">
+        <field name="name">Delivery Exceptions</field>
+        <field name="res_model">gt.gift.delivery</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state','in',['failed','review'])]</field>
+        <field name="search_view_id" ref="gift_delivery_search"/>
+    </record>
+    <menuitem id="menu_gift_delivery" name="Gift Voucher Delivery" parent="website.menu_website_configuration"
+              groups="group_operator,base.group_system" sequence="45">
+        <menuitem id="menu_all" action="action_all" sequence="10"/>
+        <menuitem id="menu_scheduled" action="action_scheduled" sequence="20"/>
+        <menuitem id="menu_exceptions" action="action_exceptions" sequence="30"/>
+        <menuitem id="menu_configuration" name="Configuration" action="website.action_website_list"
+                  groups="group_manager,base.group_system" sequence="40"/>
+    </menuitem>
+</odoo>

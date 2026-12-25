@@ -11,7 +11,7 @@
     "depends": ["website_sale_loyalty"],
     "data": [
         "security/gift_delivery_security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "views/gift_delivery_log_views.xml",
         "views/gift_delivery_views.xml",
         "views/product_template_views.xml",

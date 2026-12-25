@@ -1,0 +1,17 @@
+<odoo>
+    <record id="gift_delivery_log_list" model="ir.ui.view">
+        <field name="name">gift.delivery.log.list</field>
+        <field name="model">gt.gift.delivery.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="event_at"/>
+                <field name="event_type"/>
+                <field name="actor_id"/>
+                <field name="previous_state" optional="hide"/>
+                <field name="new_state"/>
+                <field name="description"/>
+                <field name="attempt_ref" optional="hide"/>
+            </list>
+        </field>
+    </record>
+</odoo>

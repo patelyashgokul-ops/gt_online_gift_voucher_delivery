@@ -1,0 +1,112 @@
+<odoo>
+    <record id="gift_delivery_list" model="ir.ui.view">
+        <field name="name">gift.delivery.list</field>
+        <field name="model">gt.gift.delivery</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="recipient_name"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="original_amount"/>
+                <field name="mode"/>
+                <field name="requested_at"/>
+                <field name="website_id"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'sent'"
+                       decoration-danger="state in ('failed','review')" decoration-info="state in ('scheduled','queued')"/>
+            </list>
+        </field>
+    </record>
+    <record id="gift_delivery_search" model="ir.ui.view">
+        <field name="name">gift.delivery.search</field>
+        <field name="model">gt.gift.delivery</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="recipient_name"/>
+                <field name="order_id"/>
+                <filter string="Awaiting Payment" name="awaiting_payment" domain="[('state','=','awaiting_payment')]"/>
+                <filter string="Scheduled" name="scheduled" domain="[('state','=','scheduled')]"/>
+                <filter string="Queued" name="queued" domain="[('state','=','queued')]"/>
+                <filter string="Sent" name="sent" domain="[('state','=','sent')]"/>
+                <filter string="Failed" name="failed" domain="[('state','=','failed')]"/>
+                <filter string="Review" name="review" domain="[('state','=','review')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state','=','cancelled')]"/>
+                <group>
+                    <filter name="by_state" string="State" context="{'group_by':'state'}"/>
+                    <filter name="by_website_id" string="Website" context="{'group_by':'website_id'}"/>
+                    <filter name="by_company_id" string="Company" context="{'group_by':'company_id'}"/>
+                    <filter name="by_requested_date" string="Scheduled Date" context="{'group_by':'requested_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="gift_delivery_form" model="ir.ui.view">
+        <field name="name">gift.delivery.form</field>
+        <field name="model">gt.gift.delivery</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0" duplicate="0">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="awaiting_payment,scheduled,queued,sent"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group string="Purchase">
+                            <field name="order_id"/>
+                            <field name="line_id" options="{'no_open': True}"/>
+                            <field name="purchaser_id"/>
+                            <field name="website_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Personalization">
+                            <field name="sender_name"/>
+                            <field name="recipient_name"/>
+                            <field name="recipient_email"/>
+                            <field name="message"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="mode"/>
+                            <field name="timezone"/>
+                            <field name="requested_date" invisible="mode != 'scheduled'"/>
+                            <field name="local_hour" invisible="mode != 'scheduled'"/>
+                            <field name="requested_at"/>
+                            <field name="effective_at" invisible="not effective_at"/>
+                        </group>
+                        <group string="Gift Card">
+                            <field name="program_id" options="{'no_open': True}"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="original_amount"/>
+                            <field name="has_card" invisible="1"/>
+                            <field name="native_balance" widget="monetary" invisible="not has_card"/>
+                            <field name="native_expiry" invisible="not has_card"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="History" name="history">
+                            <field name="log_ids" mode="list" nolabel="1" context="{'list_view_ref':'gt_online_gift_voucher_delivery.gift_delivery_log_list'}"/>
+                        </page>
+                        <page string="Delivery details" name="details">
+                            <group>
+                                <group>
+                                    <field name="attempt_count"/>
+                                    <field name="last_attempt_at"/>
+                                    <field name="sent_at"/>
+                                    <field name="last_error"/>
+                                    <field name="reason"/>
+                                </group>
+                                <group>
+                                    <field name="create_uid"/>
+                                    <field name="create_date"/>
+                                    <field name="write_uid"/>
+                                    <field name="write_date"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>
