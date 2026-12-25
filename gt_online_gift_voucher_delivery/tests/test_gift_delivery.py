@@ -103,3 +103,29 @@ class TestDelivery(GiftCase):
         self.assertFalse(self.order.copy().order_line.gt_gift_delivery_ids)
         for action in ("action_send", "action_retry", "action_release", "action_resend"):
             self.assertFalse(hasattr(self.delivery, action))
+
+    def test_untrusted_defaults_and_snapshot(self):
+        record = self.delivery.with_context(
+            default_state="sent", default_last_error="secret", default_attempt_ref="secret",
+            default_attempt_count=7, default_card_id=1,
+        )._prepare_purchase(self.line, sender="A", recipient="B", email="b@example.org")
+        self.assertEqual(record.state, "awaiting_payment")
+        self.assertFalse(record.card_id or record.last_error or record.attempt_count)
+        self.assertFalse(record.log_ids.attempt_ref)
+        self.assertFalse(self.order.copy().order_line.gt_gift_delivery_ids)
+
+    def test_native_read_projection(self):
+        record = self.purchase()
+        expiry = fields.Date.today() + timedelta(days=90)
+        card = self.env["loyalty.card"].with_context(loyalty_no_mail=True).create({
+            "active": False, "code": "INACTIVE-PROJECTION-FIXTURE", "program_id": self.program.id,
+            "order_id": self.order.id, "expiration_date": expiry,
+        })
+        # Test-only binding of a non-redeemable fixture. No production binding API.
+        self.env.cr.execute("UPDATE gt_gift_delivery SET card_id=%s WHERE id=%s", (card.id, record.id))
+        record.invalidate_recordset(["card_id"])
+        self.assertTrue(record.has_card)
+        self.assertEqual(record.native_expiry, expiry)
+        self.assertEqual(record.native_balance, card.points)
+        self.assertNotEqual(record.native_balance, record.original_amount)
+        self.assertNotIn(card.code, record.log_ids.description)
