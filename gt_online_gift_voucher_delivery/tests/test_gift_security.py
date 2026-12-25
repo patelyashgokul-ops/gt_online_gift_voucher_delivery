@@ -72,3 +72,22 @@ class TestSecurity(GiftCase):
     def test_21_public_portal(self):
         for user in (self.env.ref("base.public_user"), self.portal):
             self.check_denied(user)
+
+    def test_reader_form_data(self):
+        record = self.record.with_user(self.operator)
+        fields = ["order_id", "line_id", "purchaser_id", "program_id", "website_id",
+                  "native_balance", "native_expiry", "has_card", "log_ids", "recipient_email"]
+        result = record.read(fields)[0]
+        self.assertFalse(result["has_card"])
+        self.assertEqual(result["log_ids"], self.record.log_ids.ids)
+        self.assertEqual(result["recipient_email"], self.record.recipient_email)
+
+    def test_manager_native_permissions(self):
+        with self.assertRaises(AccessError):
+            self.site.with_user(self.manager).write({"gt_gift_hour": 12})
+        self.manager.write({"group_ids": [(4, self.env.ref("website.group_website_designer").id)]})
+        self.site.with_user(self.manager).write({"gt_gift_hour": 12})
+        self.assertEqual(self.site.gt_gift_hour, 12)
+        self.operator.write({"group_ids": [(4, self.env.ref("website.group_website_designer").id)]})
+        with self.assertRaises(AccessError):
+            self.site.with_user(self.operator).write({"gt_gift_hour": 14})
