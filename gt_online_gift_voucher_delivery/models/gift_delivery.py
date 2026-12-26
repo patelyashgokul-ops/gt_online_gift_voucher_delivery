@@ -143,6 +143,14 @@ class GiftDelivery(models.Model):
         delivery.env["gt.gift.delivery.log"]._record_creation(delivery)
         return delivery
 
+    def _advance(self, state, **values):
+        if not self.env.su:
+            raise AccessError(self.env._("Trusted workflow required."))
+        previous = self.state
+        self._check_transition(state)
+        super().write(dict(values, state=state))
+        self.env["gt.gift.delivery.log"]._record_change(self, previous)
+
     @api.model_create_multi
     def create(self, vals_list):
         raise AccessError(self.env._("Use the internal purchase workflow."))

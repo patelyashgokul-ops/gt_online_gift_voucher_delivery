@@ -13,7 +13,18 @@ class GiftDeliveryLog(models.Model):
     delivery_id = fields.Many2one("gt.gift.delivery", required=True, index=True,
                                   check_company=True, ondelete="restrict")
     company_id = fields.Many2one("res.company", required=True, index=True, ondelete="restrict")
-    event_type = fields.Selection([("created", "Created")], required=True)
+    event_type = fields.Selection([("created", "Created"), ("scheduled", "Payment verified and card linked"),
+                                   ("cancelled", "Cancelled"), ("review", "Review required")], required=True)
+
+    def _record_change(self, delivery, previous):
+        if not self.env.su:
+            raise AccessError(self.env._("Trusted workflow required."))
+        return super().create({
+            "delivery_id": delivery.id, "company_id": delivery.company_id.id,
+            "event_type": delivery.state, "event_at": fields.Datetime.now(),
+            "actor_id": self.env.uid, "previous_state": previous, "new_state": delivery.state,
+            "description": delivery.reason or "Payment verified. Native card linked and delivery scheduled.",
+        })
     event_at = fields.Datetime(required=True)
     actor_id = fields.Many2one("res.users", ondelete="set null")
     previous_state = fields.Selection(STATES)
