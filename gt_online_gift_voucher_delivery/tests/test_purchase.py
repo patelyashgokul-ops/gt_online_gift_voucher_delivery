@@ -175,6 +175,37 @@ class TestPurchase(GiftCase):
         self.order._gt_reconcile()
         self.assertEqual(self.order.gt_deliveries.state, "review")
 
+    def test_drift_after_checkout(self):
+        self.add()
+        tx = self.payment()
+        self.product.is_published = False
+        self.paid(tx)
+        self.assertEqual(self.order.gt_deliveries.state, "review")
+        self.assertFalse(self.order.gt_deliveries.card_id)
+
+    def test_cancel_before_capture(self):
+        self.add()
+        tx = self.payment()
+        self.order._action_cancel()
+        self.paid(tx)
+        self.assertEqual(self.order.gt_deliveries.state, "review")
+        self.assertFalse(self.order.gt_deliveries.card_id)
+
+    def test_separate_program(self):
+        other = self.gift.copy({"list_price": 45, "is_published": True})
+        other.product_tmpl_id.gt_gift_delivery_enabled = False
+        program = self.program.copy({"name": "Standard gifts"})
+        program.rule_ids.product_ids = other
+        self.add()
+        self.order._cart_add(other.id)
+        self.assertIn(program, self.order.coupon_point_ids.coupon_id.program_id)
+        self.paid(self.payment())
+        self.assertEqual(self.order.gt_deliveries.native_balance, 50)
+        ordinary = self.order.coupon_point_ids.coupon_id.filtered(lambda c: c.program_id == program)
+        self.assertTrue(ordinary.active)
+        self.assertFalse(ordinary.gt_held)
+        self.assertEqual(ordinary.points, 45)
+
     def test_embargo(self):
         self.add()
         self.paid(self.payment())

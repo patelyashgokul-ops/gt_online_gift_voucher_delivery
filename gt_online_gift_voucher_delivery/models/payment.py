@@ -55,6 +55,18 @@ class Payment(models.Model):
             super(Payment, tx.with_context(payment_safe_write=True)).write({"gt_capture": tx.provider_reference})
         return result
 
+    def _check_amount_and_confirm_order(self):
+        # A paid quotation with changed terms must remain available for reconciliation.
+        eligible = self
+        for tx in self:
+            for order in tx.sudo().sale_order_ids.filtered("gt_snapshot"):
+                try:
+                    order.with_company(order.company_id)._gt_recheck()
+                except UserError:
+                    eligible -= tx
+                    break
+        return super(Payment, eligible)._check_amount_and_confirm_order()
+
     def _post_process(self):
         result = super()._post_process()
         tx = self.sudo()
@@ -68,7 +80,7 @@ class PaidOrder(models.Model):
     _inherit = "sale.order"
 
     def _gt_review(self):
-        for delivery in self.gt_deliveries.filtered(lambda d: d.state in ("scheduled", "awaiting_payment")):
+        for delivery in self.gt_deliveries.filtered(lambda d: d.state in ("scheduled", "awaiting_payment", "cancelled")):
             delivery._advance("review", reason=self.env._("Check payment, cancellation and native gift validity."))
 
     def _gt_paid(self):

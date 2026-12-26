@@ -16,6 +16,7 @@ TRANSITIONS = {
     "queued": {"sent", "failed", "review"},
     "failed": {"scheduled", "queued", "review"},
     "sent": {"review"},
+    "cancelled": {"review"},
 }
 
 
