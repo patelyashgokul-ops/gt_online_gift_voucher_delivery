@@ -38,7 +38,7 @@ class Payment(models.Model):
                         or order.state == "cancel"):
                     raise ValidationError(self.env._("Only isolated native demo payments are supported."))
                 order.with_company(order.company_id)._gt_freeze()
-                super(Payment, tx).write({"gt_attempt": tx._gt_identity()})
+                super(Payment, tx.with_context(payment_safe_write=True)).write({"gt_attempt": tx._gt_identity()})
         return transactions
 
     def write(self, vals):
@@ -52,7 +52,7 @@ class Payment(models.Model):
         if (tx.gt_attempt and tx.state == "done" and tx.provider_code == "demo"
                 and not tx.provider_id.is_live and not tx.is_live and development(self.env)
                 and tx.gt_attempt == tx._gt_identity() and tx.provider_reference):
-            super(Payment, tx).write({"gt_capture": tx.provider_reference})
+            super(Payment, tx.with_context(payment_safe_write=True)).write({"gt_capture": tx.provider_reference})
         return result
 
     def _post_process(self):
@@ -155,4 +155,5 @@ class Delivery(models.Model):
                 or card.expiration_date and card.expiration_date < due.date()
                 or self.currency_id.compare_amounts(card.points, self.original_amount)):
             raise ValidationError(self.env._("Check native gift linkage."))
+
 

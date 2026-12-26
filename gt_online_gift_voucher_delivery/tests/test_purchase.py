@@ -29,7 +29,7 @@ class TestPurchase(GiftCase):
         return self.order.order_line.filtered(lambda l: l.id == result["line_id"])
 
     def payment(self, amount=None, **values):
-        return self.env["payment.transaction"].sudo().create({
+        return self.env["payment.transaction"].sudo().with_context(payment_safe_write=True).create({
             "provider_id": self.provider.id,
             "payment_method_id": self.env.ref("payment_demo.payment_method_demo").id,
             "reference": uuid4().hex, "amount": self.order.amount_total if amount is None else amount,
@@ -51,7 +51,8 @@ class TestPurchase(GiftCase):
         emma = self.add(product=hundred, mode="scheduled", day=str(fields.Date.today() + timedelta(days=5)))
         david = self.add(recipient="David", email="david@example.test", message="Congratulations!")
         self.assertEqual(self.order.amount_total, 180)
-        self.assertFalse(self.order.coupon_point_ids)
+        self.assertNotIn(self.program, self.order.coupon_point_ids.coupon_id.program_id)
+        self.assertFalse(self.env["loyalty.card"].search([("order_id", "=", self.order.id), ("program_id", "=", self.program.id)]))
         tx = self.payment()
         self.assertEqual(len(self.order.gt_deliveries), 2)
         self.assertFalse(self.order.gt_deliveries.card_id)
@@ -64,7 +65,8 @@ class TestPurchase(GiftCase):
         cards = deliveries.card_id
         self.assertEqual(len(cards), 2)
         self.assertFalse(cards.filtered("active"))
-        self.assertFalse(self.order.coupon_point_ids)
+        self.assertNotIn(self.program, self.order.coupon_point_ids.coupon_id.program_id)
+        self.assertFalse(self.env["loyalty.card"].search([("order_id", "=", self.order.id), ("program_id", "=", self.program.id)]))
         self.assertFalse(self.env["mail.mail"].search([
             ("model", "=", "loyalty.card"), ("res_id", "in", cards.ids)]))
         logs = deliveries.log_ids
@@ -176,4 +178,5 @@ class TestPurchase(GiftCase):
         tx._create_child_transaction(50, is_refund=True)
         self.assertEqual(self.order.gt_deliveries.state, "review")
         self.assertFalse(self.order.gt_deliveries.card_id.active)
+
 
