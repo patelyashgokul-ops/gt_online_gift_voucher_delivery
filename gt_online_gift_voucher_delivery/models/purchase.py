@@ -115,11 +115,20 @@ class CartLine(models.Model):
     def write(self, vals):
         if set(vals) & {"gt_details", "gt_revision", "gt_intent"}:
             raise ValidationError(self.env._("Use the gift form."))
-        if set(vals) & {"order_id", "product_id", "product_uom_id", "product_uom_qty",
-                        "price_unit", "discount", "tax_ids", "coupon_id", "reward_id", "points_cost"}:
-            for line in self.sudo():
-                if line.order_id.gt_snapshot or line.gt_details:
-                    raise ValidationError(self.env._("Add another gift to purchase a voucher for another recipient."))
+        identity = {"order_id", "product_id", "product_uom_id", "product_uom_qty",
+                    "coupon_id", "reward_id", "points_cost"}
+        if set(vals) & (identity | {"price_unit", "discount", "tax_ids"}):
+            lines = self.sudo()
+            managed = lines.filtered("gt_details")
+            if any(lines.order_id.mapped("gt_snapshot")) or managed and set(vals) & identity:
+                raise ValidationError(self.env._("Add another gift to purchase a voucher for another recipient."))
+            if managed:
+                # Native address changes recompute taxes and prices, even for tax-free gifts.
+                with self.env.cr.savepoint():
+                    result = super().write(vals)
+                    for line in managed:
+                        line._gt_check_value()
+                    return result
         return super().write(vals)
 
     @api.ondelete(at_uninstall=False)
