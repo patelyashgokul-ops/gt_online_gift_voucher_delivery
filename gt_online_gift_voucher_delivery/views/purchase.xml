@@ -5,6 +5,17 @@
               t-att-data-revision="edit_line and summary['revision']" novalidate="novalidate">
             <fieldset class="d-grid gap-2">
                 <legend class="h5">Personalize your gift</legend>
+                <div t-if="not edit_line" class="mb-2">
+                    <div class="mb-1">Gift amount</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <t t-foreach="offer['program'].trigger_product_ids.product_tmpl_id.sorted('list_price')" t-as="choice">
+                            <a t-if="choice._gt_offer(website)" t-att-href="choice.website_url"
+                               t-attf-class="btn py-2 {{'btn-primary' if choice.id == product.id else 'btn-outline-primary'}}"
+                               t-att-aria-current="'page' if choice.id == product.id else None"
+                               t-out="choice.list_price" t-options="{'widget':'monetary', 'display_currency':website.currency_id}"/>
+                        </t>
+                    </div>
+                </div>
                 <label>Recipient name<input class="form-control" name="recipient" required="required" maxlength="120" t-att-value="edit_line and summary['recipient']"/></label>
                 <label>Recipient email<input class="form-control" name="email" type="email" required="required" maxlength="254" autocomplete="off"/></label>
                 <label>From<input class="form-control" name="sender" required="required" maxlength="120" t-att-value="edit_line and summary['sender']"/></label>
@@ -41,8 +52,13 @@
         </form>
     </template>
     <template id="gift_product" inherit_id="website_sale.product">
-        <xpath expr="//div[@id='o_wsale_product_cta_section']" position="before">
+        <xpath expr="//t[@name='variant_info']" position="before">
             <t t-set="offer" t-value="product._gt_offer(website)"/>
+        </xpath>
+        <xpath expr="//t[@name='variant_info']" position="attributes">
+            <attribute name="t-if">offer is None</attribute>
+        </xpath>
+        <xpath expr="//div[@id='o_wsale_product_cta_section']" position="before">
             <t t-if="offer and not combination_info.get('prevent_sale')" t-call="gt_online_gift_voucher_delivery.gift_form">
                 <t t-set="edit_line" t-value="False"/>
             </t>
