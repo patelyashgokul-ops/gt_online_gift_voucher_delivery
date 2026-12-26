@@ -96,6 +96,29 @@ class TestPurchase(GiftCase):
             self.add(key)
         self.assertFalse(self.order.gt_deliveries)
 
+    def test_checkout_repricing(self):
+        line = self.add()
+        self.order._update_cart_taxes_and_prices()
+        self.assertEqual(line.price_total, 50)
+        with self.assertRaises(ValidationError):
+            line.discount = 10
+        self.assertEqual(line.price_total, 50)
+        self.payment()
+        with self.assertRaises(ValidationError):
+            line.price_unit = 55
+
+    def test_report_and_portal(self):
+        self.add()
+        self.paid(self.payment())
+        card = self.order.gt_deliveries.card_id
+        for report in ("loyalty.report_gift_card", "loyalty.report_loyalty_card"):
+            with self.assertRaises(AccessError):
+                self.env["ir.actions.report"].sudo()._render_qweb_html(report, card.ids)
+        html = self.env["ir.qweb"].sudo()._render("sale_loyalty.sale_purchased_gift_card", {"order": self.order})
+        self.assertNotIn(card.code, html)
+        self.assertFalse(card.with_user(self.env.ref("base.user_admin")).with_context(active_test=False).search([
+            ("id", "=", card.id)]))
+
     def test_invalid(self):
         for values in [dict(email="bad"), dict(email="a@b.test\r\nX:y"), dict(message="x"*1001),
                        dict(mode="scheduled", day="2001-01-01"), dict(amount=70)]:
