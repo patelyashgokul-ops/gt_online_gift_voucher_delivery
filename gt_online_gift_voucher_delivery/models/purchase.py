@@ -131,7 +131,15 @@ class CartLine(models.Model):
         self.ensure_one()
         data = clean_gift(gift, self.order_id.website_id)
         super().write(dict(gt_details=data, gt_intent=intent, gt_revision=self.gt_revision + 1))
-        self._gt_check_value()
+        program = self._gt_check_value()
+        self._gt_check_schedule(program)
+
+    def _gt_check_schedule(self, program):
+        site = self.order_id.website_id
+        data = clean_gift(self.gt_details, site)
+        due = site._gt_schedule_utc(data["mode"], data["day"] or None, fields.Datetime.now())
+        if program.date_to and max(due.date(), fields.Date.to_date(data["day"]) or due.date()) > program.date_to:
+            raise ValidationError(self.env._("Choose a delivery date within the gift program period."))
 
 
 class Order(models.Model):
@@ -169,6 +177,14 @@ class Order(models.Model):
         if not line or not line.gt_details or line.gt_revision != revision:
             raise ValidationError(self.env._("Refresh your cart before editing this gift."))
         line._gt_set_details(gift, line.gt_intent)
+
+    def _cart_update_line_quantity(self, line_id, quantity, **kwargs):
+        line = self.sudo().order_line.filtered(lambda l: l.id == line_id)
+        if line.gt_details:
+            self.sudo()._gt_editable()
+            if quantity not in (0, 1):
+                raise ValidationError(self.env._("Add another gift to purchase a voucher for another recipient."))
+        return super()._cart_update_line_quantity(line_id, quantity, **kwargs)
 
     def _cart_find_product_line(self, product_id, uom_id, *args, **kwargs):
         if self.env["product.product"].sudo().browse(product_id).product_tmpl_id.gt_gift_delivery_enabled:
@@ -216,9 +232,10 @@ class Order(models.Model):
                 or self.order_line.filtered(lambda l: l.coupon_id.program_type in ("gift_card", "ewallet"))):
             raise ValidationError(self.env._("Pay for gifts using a supported online payment method."))
         for line in lines:
-            programs |= line._gt_check_value()
+            program = line._gt_check_value()
+            programs |= program
             if not frozen:
-                clean_gift(line.gt_details, self.website_id)
+                line._gt_check_schedule(program)
         if (programs.trigger_product_ids & (self.order_line - lines).product_id
                 or programs & self.coupon_point_ids.coupon_id.program_id):
             raise ValidationError(self.env._("Buy unmanaged cards from this program separately."))
@@ -263,5 +280,5 @@ class Order(models.Model):
         if not self.gt_snapshot or self._gt_terms() != self.gt_snapshot:
             raise ValidationError(self.env._("The paid order no longer matches checkout."))
         lines = self._gt_validate(frozen=True)
-        if not lines or lines != self.gt_deliveries.line_id:
+        if not lines or set(lines.ids) != set(self.gt_deliveries.line_id.ids):
             raise ValidationError(self.env._("The gift purchase could not be matched."))

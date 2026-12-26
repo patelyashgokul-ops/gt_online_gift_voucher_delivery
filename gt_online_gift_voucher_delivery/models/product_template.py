@@ -9,7 +9,7 @@ class ProductTemplate(models.Model):
 
     gt_gift_delivery_enabled = fields.Boolean(
         "Managed gift delivery", default=False, copy=False, groups=MANAGERS,
-        help="Prepare this native Gift Card for managed delivery. Checkout remains unchanged.",
+        help="Reserve this denomination for managed delivery. Requires isolated test checkout.",
     )
 
     @api.constrains("gt_gift_delivery_enabled", "type", "sale_ok", "active", "company_id",

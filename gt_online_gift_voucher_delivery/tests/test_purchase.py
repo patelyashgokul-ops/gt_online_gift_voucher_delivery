@@ -179,4 +179,74 @@ class TestPurchase(GiftCase):
         self.assertEqual(self.order.gt_deliveries.state, "review")
         self.assertFalse(self.order.gt_deliveries.card_id.active)
 
+    def test_rollback(self):
+        self.add()
+        self.add()
+        tx = self.payment()
+        tx._process({"simulated_state": "done"})
+        self.order.action_confirm()
+        cls = type(self.order.gt_deliveries)
+        bind = cls._gt_bind
+
+        def fail_second(delivery):
+            bind(delivery)
+            if delivery == self.order.gt_deliveries.sorted("line_id")[-1]:
+                raise ValidationError("Simulated rollback")
+
+        with patch.object(cls, "_gt_bind", fail_second):
+            self.order._gt_reconcile()
+        self.assertFalse(self.order.gt_deliveries.card_id)
+        self.assertEqual(set(self.order.gt_deliveries.mapped("state")), {"review"})
+        self.assertFalse(self.env["loyalty.card"].with_context(active_test=False).search([
+            ("program_id", "=", self.program.id), ("order_id", "=", self.order.id)]))
+
+    def test_ambiguous(self):
+        self.add()
+        tx = self.payment()
+        self.env["loyalty.card"].sudo().with_context(loyalty_no_mail=True).create({
+            "program_id": self.program.id, "order_id": self.order.id, "active": False})
+        self.paid(tx)
+        self.assertEqual(self.order.gt_deliveries.state, "review")
+        self.assertFalse(self.order.gt_deliveries.card_id)
+
+    def test_terms(self):
+        self.add()
+        for overrides in [{"amount": 0}, {"amount": 55}, {"currency_id": self.env.ref("base.EUR").id},
+                          {"operation": "offline"}]:
+            with self.assertRaises(ValidationError):
+                self.payment(**overrides)
+        tx = self.payment()
+        tx._process({"simulated_state": "done"})
+        self.order.action_confirm()
+        tx.amount = 15
+        self.order._gt_reconcile()
+        self.assertEqual(self.order.gt_deliveries.state, "review")
+
+    def test_expiry(self):
+        self.program.date_to = fields.Date.today() + timedelta(days=2)
+        with self.assertRaises(ValidationError):
+            self.add(mode="scheduled", day=str(fields.Date.today() + timedelta(days=3)))
+
+    def test_late(self):
+        day = str(fields.Date.today() + timedelta(days=1))
+        self.add(mode="scheduled", day=day)
+        tx = self.payment()
+        requested = self.order.gt_deliveries.requested_at
+        self.site.gt_gift_timezone = "Europe/Paris"
+        late = requested + timedelta(hours=1)
+        with patch.object(fields.Datetime, "now", return_value=late):
+            self.paid(tx)
+        self.assertEqual(self.order.gt_deliveries.effective_at, late)
+        self.assertEqual(self.order.gt_deliveries.requested_at, requested)
+
+    def test_website_and_company(self):
+        self.product.website_id = self.site
+        other = self.env["website"].create({"name": "Second", "company_id": self.company.id,
+                                            "gt_gift_delivery_enabled": True})
+        self.assertFalse(self.product._gt_offer(other))
+        self.add()
+        self.order.website_id = other
+        with self.assertRaises(ValidationError):
+            self.payment()
+
 

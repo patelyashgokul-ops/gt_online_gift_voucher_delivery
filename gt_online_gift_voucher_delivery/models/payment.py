@@ -105,7 +105,7 @@ class PaidOrder(models.Model):
                 deliveries = self.gt_deliveries
                 cards = self.env["loyalty.card"].with_context(active_test=False).search([
                     ("order_id", "=", self.id), ("program_id", "in", deliveries.program_id.ids)])
-                if cards != deliveries.card_id or any(d.state not in ("scheduled", "awaiting_payment")
+                if set(cards.ids) != set(deliveries.card_id.ids) or any(d.state not in ("scheduled", "awaiting_payment")
                                                      for d in deliveries):
                     self._gt_review()
                     return
