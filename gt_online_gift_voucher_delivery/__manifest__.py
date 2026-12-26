@@ -17,6 +17,11 @@
         "views/product_template_views.xml",
         "views/website_views.xml",
         "views/gift_delivery_menus.xml",
+        "views/purchase.xml",
     ],
+    "assets": {"web.assets_frontend": [
+        "gt_online_gift_voucher_delivery/static/src/gift.js",
+        "gt_online_gift_voucher_delivery/static/src/gift.scss",
+    ]},
     "installable": True,
 }

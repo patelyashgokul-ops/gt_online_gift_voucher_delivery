@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <xpath expr="//sheet/notebook" position="inside">
                 <page string="Gift Voucher Delivery" name="gift_delivery" groups="gt_online_gift_voucher_delivery.group_manager,base.group_system">
-                    <div class="alert alert-info" role="alert">Configuration only. Checkout and email delivery remain inactive.</div>
+                    <div class="alert alert-info" role="alert">Managed checkout requires an isolated development database. Delivery and redemption remain disabled.</div>
                     <group>
                         <group>
                             <field name="gt_gift_delivery_enabled"/>

@@ -11,6 +11,9 @@
                 <field name="original_amount"/>
                 <field name="mode"/>
                 <field name="requested_at"/>
+                <field name="effective_at"/>
+                <field name="has_card"/>
+                <field name="reason" optional="hide"/>
                 <field name="website_id"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                 <field name="state" widget="badge" decoration-success="state == 'sent'"
