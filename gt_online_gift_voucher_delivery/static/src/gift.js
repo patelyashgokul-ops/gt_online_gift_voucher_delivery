@@ -14,6 +14,7 @@ class GiftForm extends Interaction {
     }
     preview() {
         const fields = this.el.elements;
+        this.el.querySelector(".gt_feedback").hidden = true;
         const scheduled = fields.mode.value === "scheduled";
         this.el.querySelector(".gt_date").hidden = !scheduled;
         fields.day.required = scheduled;
@@ -44,6 +45,7 @@ class GiftForm extends Interaction {
             form.querySelector(":invalid:not(fieldset)")?.focus();
             return;
         }
+        feedback.hidden = true;
         button.disabled = true;
         form.setAttribute("aria-busy", "true");
         const gift = Object.fromEntries(new FormData(form));
@@ -66,3 +68,5 @@ class GiftForm extends Interaction {
     }
 }
 registry.category("public.interactions").add("gt.gift_form", GiftForm);
+
+
