@@ -1,0 +1,15 @@
+.gt_gift, .gt_summary {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    .gt_preview {
+        color: #fff;
+        background: radial-gradient(circle at 94% 4%, #197466 0 12%, transparent 12.5%),
+            radial-gradient(circle at 91% 6%, transparent 0 25%, #ffffff25 25.5% 26%, transparent 26.5%),
+            linear-gradient(120deg, #10283e, #085554);
+        [data-preview="message"] { white-space: pre-wrap; }
+    }
+    input, select, button { min-height: 44px; }
+    label, fieldset, textarea { min-width: 0; width: 100%; }
+    label { font-weight: 500; }
+    [aria-busy="true"] { cursor: progress; }
+}

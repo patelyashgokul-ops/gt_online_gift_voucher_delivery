@@ -30,7 +30,7 @@ class Payment(models.Model):
                 if not (order.gt_snapshot or order._gt_lines()):
                     continue
                 if (tx.sale_order_ids != order or tx.state != "draft" or tx.provider_code != "demo"
-                        or tx.provider_id.state != "test" or not development(self.env)
+                        or (tx.provider_id.is_live or tx.is_live) or not development(self.env)
                         or tx.operation not in ("online_direct", "online_redirect", "online_token")
                         or tx.currency_id != order.currency_id or tx.company_id != order.company_id
                         or tx.partner_id != order.partner_invoice_id or tx.amount <= 0
@@ -50,7 +50,7 @@ class Payment(models.Model):
         result = super()._process(payment_data)
         tx = self.sudo()
         if (tx.gt_attempt and tx.state == "done" and tx.provider_code == "demo"
-                and tx.provider_id.state == "test" and development(self.env)
+                and not tx.provider_id.is_live and not tx.is_live and development(self.env)
                 and tx.gt_attempt == tx._gt_identity() and tx.provider_reference):
             super(Payment, tx).write({"gt_capture": tx.provider_reference})
         return result
@@ -81,7 +81,7 @@ class PaidOrder(models.Model):
                 or any(not t.gt_capture or t.gt_capture != t.provider_reference
                        or t.sale_order_ids != self or t.source_transaction_id
                        or t.gt_attempt != t._gt_identity() or t.provider_code != "demo"
-                       or t.provider_id.state != "test" or t.amount <= 0
+                       or t.provider_id.is_live or t.is_live or t.amount <= 0
                        or t.currency_id != self.currency_id or t.company_id != self.company_id
                        for t in done)
                 or self.currency_id.compare_amounts(sum(done.mapped("amount")), self.amount_total)):
@@ -155,3 +155,4 @@ class Delivery(models.Model):
                 or card.expiration_date and card.expiration_date < due.date()
                 or self.currency_id.compare_amounts(card.points, self.original_amount)):
             raise ValidationError(self.env._("Check native gift linkage."))
+

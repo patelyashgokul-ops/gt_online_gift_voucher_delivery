@@ -20,7 +20,7 @@ class TestPurchase(GiftCase):
         self.provider = self.env.ref("payment.payment_provider_demo")
         if self.env.ref("base.module_payment_demo").state != "installed":
             self.skipTest("Install payment_demo in the isolated integration database")
-        self.provider.state = "test"
+        self.provider.is_live = False
 
     def add(self, key=None, product=None, **kwargs):
         product = product or self.gift
@@ -176,3 +176,4 @@ class TestPurchase(GiftCase):
         tx._create_child_transaction(50, is_refund=True)
         self.assertEqual(self.order.gt_deliveries.state, "review")
         self.assertFalse(self.order.gt_deliveries.card_id.active)
+

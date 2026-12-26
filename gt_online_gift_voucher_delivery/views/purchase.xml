@@ -1,0 +1,92 @@
+<odoo>
+    <template id="gift_form">
+        <form class="gt_gift d-grid gap-3" t-att-data-product="product.product_variant_id.id"
+              t-att-data-template="product.id" t-att-data-line="edit_line and edit_line.id"
+              t-att-data-revision="edit_line and summary['revision']" novalidate="novalidate">
+            <fieldset class="d-grid gap-2">
+                <legend class="h5">Personalize your gift</legend>
+                <label>Recipient name<input class="form-control" name="recipient" required="required" maxlength="120" t-att-value="edit_line and summary['recipient']"/></label>
+                <label>Recipient email<input class="form-control" name="email" type="email" required="required" maxlength="254" autocomplete="off"/></label>
+                <label>From<input class="form-control" name="sender" required="required" maxlength="120" t-att-value="edit_line and summary['sender']"/></label>
+                <label>Personal message (optional)<textarea class="form-control" rows="3" name="message" maxlength="1000"/></label>
+                <label>Delivery
+                    <select class="form-select" name="mode">
+                        <option value="immediate">Immediately after verified payment</option>
+                        <option value="scheduled">Schedule a date</option>
+                    </select>
+                </label>
+                <label hidden="hidden" class="gt_date">Delivery date
+                    <input class="form-control" name="day" type="date" t-att-min="offer['first']" t-att-max="offer['last']"/>
+                </label>
+                <small>Scheduled at <t t-out="offer['hour']"/> · <t t-out="offer['zone']"/> store time</small>
+            </fieldset>
+            <div class="gt_preview rounded-4 p-4" aria-live="polite">
+                <div class="d-flex align-items-center justify-content-between">
+                    <strong t-out="website.name"/>
+                    <i class="oi fs-3" data-icon="redeem" aria-hidden="true"/>
+                </div>
+                <div class="fs-2 fw-bold my-3" t-out="product.list_price" t-options="{'widget':'monetary', 'display_currency':website.currency_id}"/>
+                <div>For <strong data-preview="recipient">your recipient</strong></div>
+                <p data-preview="message" class="my-2"/>
+                <div>From <strong data-preview="sender">you</strong></div>
+                <hr/>
+                <small>Your gift code will be delivered securely.</small>
+            </div>
+            <div>One digital gift · <span data-preview="mode"/><span data-preview="day"/></div>
+            <small class="text-muted">Test checkout only. No emails will be sent.</small>
+            <div role="alert" class="gt_feedback text-danger" hidden="hidden"/>
+            <button type="submit" class="btn btn-primary btn-lg">
+                <t t-if="edit_line">Save gift</t><t t-else="">Add to cart</t>
+            </button>
+        </form>
+    </template>
+    <template id="gift_product" inherit_id="website_sale.product">
+        <xpath expr="//div[@id='o_wsale_product_cta_section']" position="before">
+            <t t-set="offer" t-value="product._gt_offer(website)"/>
+            <t t-if="offer and not combination_info.get('prevent_sale')" t-call="gt_online_gift_voucher_delivery.gift_form">
+                <t t-set="edit_line" t-value="False"/>
+            </t>
+            <p t-elif="offer is not None" class="alert alert-info">This gift is currently unavailable.</p>
+        </xpath>
+        <xpath expr="//div[@id='o_wsale_product_cta_section']" position="attributes">
+            <attribute name="t-if">offer is None</attribute>
+        </xpath>
+    </template>
+    <template id="gift_cart" inherit_id="website_sale.cart_lines">
+        <xpath expr="//t[@t-call='website_sale.cart_line_description_following_lines']" position="after">
+            <t t-set="summary" t-value="line._gt_summary()"/>
+            <div t-if="summary" class="gt_summary small my-2">
+                <strong t-out="summary['recipient']"/> · <t t-out="summary['email']"/>
+                <div>From <t t-out="summary['sender']"/> · <t t-out="summary['day'] or 'Immediate'"/></div>
+                <t t-set="offer" t-value="line.product_id.product_tmpl_id._gt_offer(website)"/>
+                <details t-if="offer and not line.order_id.sudo().gt_snapshot">
+                    <summary class="text-primary py-2">Edit gift</summary>
+                    <p>Re-enter the email, message and delivery choice to replace this gift’s details.</p>
+                    <t t-call="gt_online_gift_voucher_delivery.gift_form">
+                        <t t-set="product" t-value="line.product_id.product_tmpl_id"/>
+                        <t t-set="edit_line" t-value="line"/>
+                    </t>
+                </details>
+            </div>
+        </xpath>
+    </template>
+    <template id="gift_qty" inherit_id="website_sale.cart_lines_quantity">
+        <xpath expr="//t[@t-set='should_show_quantity_selector']" position="after">
+            <t t-set="should_show_quantity_selector" t-value="should_show_quantity_selector and not line.sudo().gt_details"/>
+        </xpath>
+    </template>
+    <record id="gift_sale" model="ir.ui.view">
+        <field name="name">sale.order.gifts</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button type="action" name="%(action_all)d" class="oe_stat_button" icon="fa-gift"
+                        groups="gt_online_gift_voucher_delivery.group_operator,base.group_system"
+                        context="{'search_default_order_id': id}" invisible="not gt_count">
+                    <field name="gt_count" widget="statinfo" string="Gifts"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>
