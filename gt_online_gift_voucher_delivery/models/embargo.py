@@ -82,6 +82,21 @@ class History(models.Model):
 class Sale(models.Model):
     _inherit = "sale.order"
 
+    def _get_loyalty_data(self):
+        data = super()._get_loyalty_data()
+        if not data or not self.sudo().gt_snapshot:
+            return data
+        # The native portal totals all order history, including anonymous gift awards.
+        held = self.env["loyalty.history"].sudo().search([
+            ("order_id", "=", self.id), ("order_model", "=", self._name),
+            ("card_id.gt_held", "=", True),
+        ])
+        if held:
+            data["issued"] -= sum(held.mapped("issued"))
+            if not data["cost"] and self.currency_id.is_zero(data["issued"]):
+                return False
+        return data
+
     def _apply_program_reward(self, reward, coupon, **kwargs):
         coupon._gt_available()
         return super()._apply_program_reward(reward, coupon, **kwargs)

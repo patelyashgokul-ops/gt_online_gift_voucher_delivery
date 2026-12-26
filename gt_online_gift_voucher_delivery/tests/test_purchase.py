@@ -111,6 +111,7 @@ class TestPurchase(GiftCase):
         self.add()
         self.paid(self.payment())
         card = self.order.gt_deliveries.card_id
+        self.assertFalse(self.order._get_loyalty_data())
         for report in ("loyalty.report_gift_card", "loyalty.report_loyalty_card"):
             with self.assertRaises(AccessError):
                 self.env["ir.actions.report"].sudo()._render_qweb_html(report, card.ids)
