@@ -59,9 +59,7 @@
             <attribute name="t-if">offer is None</attribute>
         </xpath>
         <xpath expr="//div[@id='o_wsale_product_cta_section']" position="before">
-            <t t-if="offer and not combination_info.get('prevent_sale')" t-call="gt_online_gift_voucher_delivery.gift_form">
-                <t t-set="edit_line" t-value="False"/>
-            </t>
+            <t t-if="offer and not combination_info.get('prevent_sale')" t-call="gt_online_gift_voucher_delivery.gift_form" edit_line="False"/>
             <p t-elif="offer is not None" class="alert alert-info">This gift is currently unavailable.</p>
         </xpath>
         <xpath expr="//div[@id='o_wsale_product_cta_section']" position="attributes">
@@ -78,10 +76,7 @@
                 <details t-if="offer and not line.order_id.sudo().gt_snapshot">
                     <summary class="text-primary py-2">Edit gift</summary>
                     <p>Re-enter the email, message and delivery choice to replace this gift’s details.</p>
-                    <t t-call="gt_online_gift_voucher_delivery.gift_form">
-                        <t t-set="product" t-value="line.product_id.product_tmpl_id"/>
-                        <t t-set="edit_line" t-value="line"/>
-                    </t>
+                    <t t-call="gt_online_gift_voucher_delivery.gift_form" product="line.product_id.product_tmpl_id" edit_line="line"/>
                 </details>
             </div>
         </xpath>
@@ -106,3 +101,4 @@
         </field>
     </record>
 </odoo>
+
